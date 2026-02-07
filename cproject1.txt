@@ -1,0 +1,143 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+struct process {
+    int pid;
+    int arrival_time;
+    int burst_time;
+    int waiting_time;
+    int turnaround_time;
+};
+
+// FCFS
+void fcfs(struct process p[], int n) {
+    int total_wt = 0, total_tat = 0;
+    p[0].waiting_time = 0;
+
+    for (int i = 1; i < n; i++) {
+        p[i].waiting_time = p[i-1].waiting_time + p[i-1].burst_time;
+    }
+
+    for (int i = 0; i < n; i++) {
+        p[i].turnaround_time = p[i].waiting_time + p[i].burst_time;
+        total_wt += p[i].waiting_time;
+        total_tat += p[i].turnaround_time;
+    }
+
+    printf("\nPID\tBT\tWT\tTAT\n");
+    for (int i = 0; i < n; i++) {
+        printf("%d\t%d\t%d\t%d\n",
+               p[i].pid,
+               p[i].burst_time,
+               p[i].waiting_time,
+               p[i].turnaround_time);
+    }
+
+    printf("Average Waiting Time: %.2f\n", (float)total_wt / n);
+    printf("Average Turnaround Time: %.2f\n", (float)total_tat / n);
+}
+
+// SJF (Non-Preemptive)
+void sjf(struct process p[], int n) {
+    struct process temp;
+
+    for (int i = 0; i < n-1; i++) {
+        for (int j = i+1; j < n; j++) {
+            if (p[i].burst_time > p[j].burst_time) {
+                temp = p[i];
+                p[i] = p[j];
+                p[j] = temp;
+            }
+        }
+    }
+
+    fcfs(p, n);
+}
+
+// Round Robin
+void round_robin(struct process p[], int n, int quantum) {
+    int remaining_bt[10];
+    int time = 0, done;
+    int total_wt = 0, total_tat = 0;
+
+    for (int i = 0; i < n; i++)
+        remaining_bt[i] = p[i].burst_time;
+
+    do {
+        done = 1;
+        for (int i = 0; i < n; i++) {
+            if (remaining_bt[i] > 0) {
+                done = 0;
+                if (remaining_bt[i] > quantum) {
+                    time += quantum;
+                    remaining_bt[i] -= quantum;
+                } else {
+                    time += remaining_bt[i];
+                    p[i].waiting_time = time - p[i].burst_time;
+                    remaining_bt[i] = 0;
+                }
+            }
+        }
+    } while (!done);
+
+    for (int i = 0; i < n; i++) {
+        p[i].turnaround_time = p[i].waiting_time + p[i].burst_time;
+        total_wt += p[i].waiting_time;
+        total_tat += p[i].turnaround_time;
+    }
+
+    printf("\nPID\tBT\tWT\tTAT\n");
+    for (int i = 0; i < n; i++) {
+        printf("%d\t%d\t%d\t%d\n",
+               p[i].pid,
+               p[i].burst_time,
+               p[i].waiting_time,
+               p[i].turnaround_time);
+    }
+
+    printf("Average Waiting Time: %.2f\n", (float)total_wt / n);
+    printf("Average Turnaround Time: %.2f\n", (float)total_tat / n);
+}
+
+
+int main() {
+    int n, choice, quantum;
+    struct process p[10];
+
+    printf("Enter number of processes: ");
+    scanf("%d", &n);
+
+    for (int i = 0; i < n; i++) {
+        p[i].pid = i + 1;
+        printf("Enter burst time for process %d: ", p[i].pid);
+        scanf("%d", &p[i].burst_time);
+    }
+
+    while (1) {
+        printf("\n--- CPU Scheduling Simulator ---");
+        printf("\n1. FCFS");
+        printf("\n2. SJF (Non-Preemptive)");
+        printf("\n3. Round Robin");
+        printf("\n4. Exit");
+        printf("\nEnter choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1:
+                fcfs(p, n);
+                break;
+            case 2:
+                sjf(p, n);
+                break;
+            case 3:
+                printf("Enter time quantum: ");
+                scanf("%d", &quantum);
+                round_robin(p, n, quantum);
+                break;
+            case 4:
+                return 0;
+            default:
+                printf("Invalid choice!\n");
+        }
+    }
+}
